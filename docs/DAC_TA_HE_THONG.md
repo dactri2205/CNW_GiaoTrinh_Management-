@@ -182,32 +182,37 @@ flowchart LR
     View --> Client
 ```
 
-### 5.1. Tổ chức gói (Package Structure)
+### 5.1. Tổ chức gói (Package Structure - Eclipse Dynamic Web Project MVC)
 ```text
-src/main/java/com/giaotrinh/
-├── config/
-│   └── DBConnection.java          # Quản lý kết nối JDBC (MySQL)
+src/
+├── controller/                    # Servlets điều hướng
+│   ├── AuthServlet.java           # /login, /register, /logout
+│   ├── TextbookServlet.java       # /textbooks (list, detail, create, edit, delete, search, download, approve, reject)
+│   ├── BookmarkServlet.java       # /bookmarks (tủ sách cá nhân của user)
+│   ├── CategoryServlet.java       # /categories (admin)
+│   └── UserServlet.java           # /users (admin), /profile (user)
 ├── filter/
 │   ├── EncodingFilter.java        # Ép kiểu UTF-8 cho tiếng Việt
 │   └── AuthorizationFilter.java   # Kiểm tra phân quyền guest / user / admin
-├── model/
-│   ├── User.java                  # JavaBean Người dùng
-│   ├── Category.java              # JavaBean Danh mục môn học
-│   ├── Textbook.java              # JavaBean Giáo trình điện tử (có status, rejectReason, createdBy)
-│   └── Bookmark.java              # JavaBean Tủ sách / Đánh dấu cá nhân
-├── dao/
-│   ├── UserDAO.java               # Thao tác CSDL bảng users
-│   ├── CategoryDAO.java           # Thao tác CSDL bảng categories
-│   ├── TextbookDAO.java           # Thao tác CSDL bảng textbooks (CRUD + Search + Approve/Reject)
-│   └── BookmarkDAO.java           # Thao tác CSDL bảng bookmarks
-└── controller/
-    ├── AuthServlet.java           # /login, /register, /logout
-    ├── TextbookServlet.java       # /textbooks (list, detail, create, edit, delete, search, download, approve, reject)
-    ├── BookmarkServlet.java       # /bookmarks (tủ sách cá nhân của user)
-    ├── CategoryServlet.java       # /categories (admin)
-    └── UserServlet.java           # /users (admin), /profile (user)
+└── model/
+    ├── bean/                      # JavaBeans / POJO
+    │   ├── User.java
+    │   ├── Category.java
+    │   ├── Textbook.java
+    │   └── Bookmark.java
+    ├── bo/                        # Business Object (Xử lý nghiệp vụ, gọi DAO)
+    │   ├── UserBO.java
+    │   ├── CategoryBO.java
+    │   ├── TextbookBO.java
+    │   └── BookmarkBO.java
+    └── dao/                       # Data Access Object (Thao tác JDBC / MySQL)
+        ├── DBConnection.java
+        ├── UserDAO.java
+        ├── CategoryDAO.java
+        ├── TextbookDAO.java
+        └── BookmarkDAO.java
 
-src/main/webapp/
+WebContent/
 ├── views/
 │   ├── common/                    # header.jsp, footer.jsp, navbar.jsp
 │   ├── auth/                      # login.jsp, register.jsp, 403.jsp
@@ -216,6 +221,7 @@ src/main/webapp/
 │   ├── category/                  # list.jsp, form.jsp
 │   └── user/                      # list.jsp, form.jsp, profile.jsp
 ├── WEB-INF/
+│   ├── lib/                       # Thư viện .jar (mysql-connector-j, jstl)
 │   └── uploads/                   # Lưu file giáo trình PDF/tài liệu (chặn truy cập URL trực tiếp)
 └── assets/                        # css, js, images (ảnh bìa công khai)
 ```

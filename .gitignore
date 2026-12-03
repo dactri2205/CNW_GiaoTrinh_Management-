@@ -1,0 +1,58 @@
+# Compiled Java & Build outputs
+*.class
+*.jar
+*.war
+*.ear
+target/
+build/
+out/
+dist/
+
+# Maven
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.jar
+
+# Gradle
+.gradle/
+
+# Eclipse / STS
+.classpath
+.project
+.settings/
+.metadata/
+*.launch
+
+# IntelliJ IDEA
+.idea/
+*.iml
+*.iws
+*.ipr
+
+# NetBeans
+nbproject/private/
+nbbuild/
+nbdist/
+nbactions.xml
+nb-configuration.xml
+
+# VS Code
+.vscode/
+
+# Tomcat & Server logs/temp
+logs/
+*.log
+temp/
+work/
+
+# Uploaded textbook files (keep folder structure via .gitkeep)
+WebContent/WEB-INF/uploads/*
+!WebContent/WEB-INF/uploads/.gitkeep
+
+# Environment & local secrets
+.env
+*.local.properties
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
