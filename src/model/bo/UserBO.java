@@ -4,6 +4,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.sql.SQLException;
+import java.util.List;
 import model.bean.User;
 import model.dao.UserDAO;
 
@@ -141,6 +142,136 @@ public class UserBO {
             return null;
         }
         return "Đổi mật khẩu thất bại.";
+    }
+
+    public List<User> getAllUsers(String keyword, String roleFilter) throws SQLException {
+        return userDAO.findAll(keyword, roleFilter);
+    }
+
+    public User getById(int id) throws SQLException {
+        return userDAO.findById(id);
+    }
+
+    /**
+     * Creates a user from the admin panel with a specified role and status.
+     */
+    public String createByAdmin(String username, String password, String fullName,
+                                String email, String role, int status) throws SQLException {
+        if (isBlank(username) || isBlank(password) || isBlank(fullName) || isBlank(email)) {
+            return "Vui lòng điền đầy đủ tên đăng nhập, mật khẩu, họ tên và email.";
+        }
+        username = username.trim();
+        fullName = fullName.trim();
+        email = email.trim();
+        String normalizedRole = normalizeRole(role);
+
+        if (username.length() < 4 || username.length() > 50 || !username.matches("^[a-zA-Z0-9_]+$")) {
+            return "Tên đăng nhập từ 4-50 ký tự, chỉ gồm chữ cái, số và dấu gạch dưới (_).";
+        }
+        if (password.length() < 6) {
+            return "Mật khẩu phải có ít nhất 6 ký tự.";
+        }
+        if (userDAO.existsByUsername(username)) {
+            return "Tên đăng nhập đã tồn tại.";
+        }
+        if (userDAO.existsByEmail(email, null)) {
+            return "Email đã được sử dụng cho tài khoản khác.";
+        }
+
+        User newUser = new User();
+        newUser.setUsername(username);
+        newUser.setPasswordHash(hashSha256(password));
+        newUser.setFullName(fullName);
+        newUser.setEmail(email);
+        newUser.setRole(normalizedRole);
+        newUser.setStatus(status == 0 ? 0 : 1);
+
+        return userDAO.insert(newUser) ? null : "Thêm người dùng thất bại.";
+    }
+
+    /**
+     * Updates a user's details, role, status, and optional new password from the admin panel.
+     */
+    public String updateByAdmin(User currentAdmin, int targetId, String fullName, String email,
+                                String role, int status, String newPassword) throws SQLException {
+        User existing = userDAO.findById(targetId);
+        if (existing == null) {
+            return "Không tìm thấy người dùng cần cập nhật.";
+        }
+        if (isBlank(fullName) || isBlank(email)) {
+            return "Họ tên và email không được để trống.";
+        }
+        fullName = fullName.trim();
+        email = email.trim();
+        String normalizedRole = normalizeRole(role);
+        int normalizedStatus = (status == 0) ? 0 : 1;
+
+        if (currentAdmin.getId() == targetId) {
+            if (!"ADMIN".equals(normalizedRole)) {
+                return "Bạn không thể tự hạ quyền ADMIN của chính mình.";
+            }
+            if (normalizedStatus == 0) {
+                return "Bạn không thể tự khóa tài khoản của chính mình.";
+            }
+        }
+        if (userDAO.existsByEmail(email, targetId)) {
+            return "Email đã được sử dụng bởi tài khoản khác.";
+        }
+        if (!isBlank(newPassword) && newPassword.length() < 6) {
+            return "Mật khẩu mới phải có ít nhất 6 ký tự.";
+        }
+
+        boolean updated = userDAO.updateByAdmin(targetId, fullName, email, normalizedRole, normalizedStatus);
+        if (!updated) {
+            return "Cập nhật người dùng thất bại.";
+        }
+        if (!isBlank(newPassword)) {
+            userDAO.updatePassword(targetId, hashSha256(newPassword));
+        }
+        if (currentAdmin.getId() == targetId) {
+            currentAdmin.setFullName(fullName);
+            currentAdmin.setEmail(email);
+        }
+        return null;
+    }
+
+    /**
+     * Toggles a user's status between active (1) and locked (0).
+     */
+    public String toggleStatus(User currentAdmin, int targetId) throws SQLException {
+        if (currentAdmin.getId() == targetId) {
+            return "Bạn không thể tự khóa hoặc mở khóa tài khoản đang đăng nhập.";
+        }
+        User target = userDAO.findById(targetId);
+        if (target == null) {
+            return "Người dùng không tồn tại.";
+        }
+        int nextStatus = (target.getStatus() == 1) ? 0 : 1;
+        return userDAO.updateStatus(targetId, nextStatus) ? null : "Thay đổi trạng thái tài khoản thất bại.";
+    }
+
+    /**
+     * Hard-deletes a user only if they have not uploaded any textbooks.
+     */
+    public String deleteByAdmin(User currentAdmin, int targetId) throws SQLException {
+        if (currentAdmin.getId() == targetId) {
+            return "Bạn không thể tự xóa chính tài khoản đang đăng nhập.";
+        }
+        User target = userDAO.findById(targetId);
+        if (target == null) {
+            return "Người dùng không tồn tại.";
+        }
+        int uploadedCount = userDAO.countTextbooksByUser(targetId);
+        if (uploadedCount > 0) {
+            return "Không thể xóa cứng tài khoản \"" + target.getUsername()
+                    + "\" vì đã đóng góp " + uploadedCount
+                    + " giáo trình. Vui lòng dùng chức năng Khóa tài khoản.";
+        }
+        return userDAO.delete(targetId) ? null : "Xóa người dùng thất bại.";
+    }
+
+    private String normalizeRole(String role) {
+        return "ADMIN".equalsIgnoreCase(role) ? "ADMIN" : "USER";
     }
 
     private boolean isBlank(String s) {

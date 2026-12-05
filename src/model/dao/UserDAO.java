@@ -4,6 +4,8 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 import model.bean.User;
 
 /**
@@ -122,6 +124,101 @@ public class UserDAO {
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, newPasswordHash);
             ps.setInt(2, userId);
+            return ps.executeUpdate() > 0;
+        }
+    }
+
+    /**
+     * Lists all users with optional keyword search and role filter.
+     */
+    public List<User> findAll(String keyword, String roleFilter) throws SQLException {
+        List<User> list = new ArrayList<>();
+        StringBuilder sql = new StringBuilder(
+                "SELECT id, username, password_hash, full_name, email, role, status, created_at FROM users WHERE 1=1");
+        List<Object> params = new ArrayList<>();
+
+        if (keyword != null && !keyword.trim().isEmpty()) {
+            sql.append(" AND (username LIKE ? OR full_name LIKE ? OR email LIKE ?)");
+            String pattern = "%" + keyword.trim() + "%";
+            params.add(pattern);
+            params.add(pattern);
+            params.add(pattern);
+        }
+        if (roleFilter != null && !roleFilter.trim().isEmpty()) {
+            sql.append(" AND role = ?");
+            params.add(roleFilter.trim().toUpperCase());
+        }
+        sql.append(" ORDER BY id ASC");
+
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql.toString())) {
+            for (int i = 0; i < params.size(); i++) {
+                ps.setObject(i + 1, params.get(i));
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    list.add(mapRow(rs));
+                }
+            }
+        }
+        return list;
+    }
+
+    /**
+     * Counts textbooks uploaded by the specified user.
+     */
+    public int countTextbooksByUser(int userId) throws SQLException {
+        String sql = "SELECT COUNT(*) FROM textbooks WHERE created_by = ?";
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, userId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getInt(1);
+                }
+            }
+        }
+        return 0;
+    }
+
+    /**
+     * Updates user details, role, and status by an admin.
+     */
+    public boolean updateByAdmin(int userId, String fullName, String email, String role, int status)
+            throws SQLException {
+        String sql = "UPDATE users SET full_name = ?, email = ?, role = ?, status = ? WHERE id = ?";
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, fullName);
+            ps.setString(2, email);
+            ps.setString(3, role);
+            ps.setInt(4, status);
+            ps.setInt(5, userId);
+            return ps.executeUpdate() > 0;
+        }
+    }
+
+    /**
+     * Updates a user's active/locked status.
+     */
+    public boolean updateStatus(int userId, int status) throws SQLException {
+        String sql = "UPDATE users SET status = ? WHERE id = ?";
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, status);
+            ps.setInt(2, userId);
+            return ps.executeUpdate() > 0;
+        }
+    }
+
+    /**
+     * Hard-deletes a user by id.
+     */
+    public boolean delete(int userId) throws SQLException {
+        String sql = "DELETE FROM users WHERE id = ?";
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, userId);
             return ps.executeUpdate() > 0;
         }
     }
