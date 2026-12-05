@@ -62,17 +62,32 @@
                     <input type="hidden" name="action" value="changePassword">
                     <div class="mb-3">
                         <label for="oldPassword" class="form-label">Mật khẩu hiện tại</label>
-                        <input type="password" class="form-control" id="oldPassword" name="oldPassword" required>
+                        <div class="input-group">
+                            <input type="password" class="form-control" id="oldPassword" name="oldPassword" required>
+                            <button class="btn btn-outline-secondary toggle-password" type="button" data-target="oldPassword" aria-label="Hiện/ẩn mật khẩu">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
                     </div>
                     <div class="mb-3">
                         <label for="newPassword" class="form-label">Mật khẩu mới</label>
-                        <input type="password" class="form-control" id="newPassword" name="newPassword"
-                               minlength="6" required>
+                        <div class="input-group">
+                            <input type="password" class="form-control" id="newPassword" name="newPassword"
+                                   minlength="6" required>
+                            <button class="btn btn-outline-secondary toggle-password" type="button" data-target="newPassword" aria-label="Hiện/ẩn mật khẩu">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
                     </div>
                     <div class="mb-3">
                         <label for="confirmPassword" class="form-label">Xác nhận mật khẩu mới</label>
-                        <input type="password" class="form-control" id="confirmPassword" name="confirmPassword"
-                               minlength="6" required>
+                        <div class="input-group">
+                            <input type="password" class="form-control" id="confirmPassword" name="confirmPassword"
+                                   minlength="6" required>
+                            <button class="btn btn-outline-secondary toggle-password" type="button" data-target="confirmPassword" aria-label="Hiện/ẩn mật khẩu">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
                     </div>
                     <button type="submit" class="btn btn-warning">
                         <i class="bi bi-shield-check me-1"></i>Đổi mật khẩu
@@ -82,5 +97,23 @@
         </div>
     </div>
 </div>
+
+<script>
+    document.querySelectorAll('.toggle-password').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var input = document.getElementById(this.getAttribute('data-target'));
+            var icon = this.querySelector('i');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.remove('bi-eye');
+                icon.classList.add('bi-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.remove('bi-eye-slash');
+                icon.classList.add('bi-eye');
+            }
+        });
+    });
+</script>
 
 <jsp:include page="/views/common/footer.jsp" />
