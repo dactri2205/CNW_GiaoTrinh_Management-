@@ -1,12 +1,15 @@
 # Compiled Java & Build outputs
 *.class
 *.jar
+!WebContent/WEB-INF/lib/*.jar
 *.war
 *.ear
 target/
 build/
 out/
 dist/
+WebContent/WEB-INF/classes/
+compile-lib/
 
 # Maven
 .mvn/timing.properties
